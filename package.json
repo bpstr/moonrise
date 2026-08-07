@@ -1,0 +1,15 @@
+{
+  "name": "moonrise-repository",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro --root ./docs dev",
+    "build": "astro --root ./docs build",
+    "preview": "astro --root ./docs preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.41.7",
+    "astro": "^7.1.6",
+    "moonrise-docs": "file:packages/moonrise-docs"
+  }
+}

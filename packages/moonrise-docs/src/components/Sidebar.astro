@@ -1,0 +1,54 @@
+---
+import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
+
+type LinkEntry = { type: 'link'; href: string };
+type GroupEntry = { type: 'group'; entries: SidebarEntry[] };
+type SidebarEntry = LinkEntry | GroupEntry;
+
+const route = Astro.locals.starlightRoute as typeof Astro.locals.starlightRoute & {
+  sidebar: SidebarEntry[];
+};
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function relativeSegments(href: string): string[] {
+  const pathname = new URL(href, Astro.url).pathname;
+  const relative = base && pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+  return relative.split('/').filter(Boolean).map(decodeURIComponent);
+}
+
+function firstHref(entry: SidebarEntry): string | undefined {
+  if (entry.type === 'link') return entry.href;
+  for (const child of entry.entries) {
+    const href = firstHref(child);
+    if (href) return href;
+  }
+}
+
+const currentPath = base && Astro.url.pathname.startsWith(base)
+  ? Astro.url.pathname.slice(base.length)
+  : Astro.url.pathname;
+const [currentVersion, currentSection] = currentPath.split('/').filter(Boolean).map(decodeURIComponent);
+
+if (currentVersion) {
+  const versionGroup = route.sidebar.find((entry) => {
+    if (entry.type !== 'group') return false;
+    const href = firstHref(entry);
+    return href ? relativeSegments(href)[0] === currentVersion : false;
+  });
+
+  if (versionGroup?.type === 'group') {
+    const sectionGroup = currentSection
+      ? versionGroup.entries.find((entry) => {
+          if (entry.type !== 'group') return false;
+          const href = firstHref(entry);
+          const segments = href ? relativeSegments(href) : [];
+          return segments[0] === currentVersion && segments[1] === currentSection;
+        })
+      : undefined;
+
+    route.sidebar = sectionGroup?.type === 'group' ? sectionGroup.entries : versionGroup.entries;
+  }
+}
+---
+
+<DefaultSidebar />
