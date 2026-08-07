@@ -1,13 +1,10 @@
 ---
-import DefaultSidebar from '@astrojs/starlight/components/Sidebar.astro';
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
 
-type LinkEntry = { type: 'link'; href: string };
-type GroupEntry = { type: 'group'; entries: SidebarEntry[] };
-type SidebarEntry = LinkEntry | GroupEntry;
-
-const route = Astro.locals.starlightRoute as typeof Astro.locals.starlightRoute & {
-  sidebar: SidebarEntry[];
-};
+const route = Astro.locals.starlightRoute;
+type SidebarEntry = (typeof route.sidebar)[number];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function relativeSegments(href: string): string[] {
@@ -29,6 +26,8 @@ const currentPath = base && Astro.url.pathname.startsWith(base)
   : Astro.url.pathname;
 const [currentVersion, currentSection] = currentPath.split('/').filter(Boolean).map(decodeURIComponent);
 
+let visibleSidebar = route.sidebar;
+
 if (currentVersion) {
   const versionGroup = route.sidebar.find((entry) => {
     if (entry.type !== 'group') return false;
@@ -46,9 +45,15 @@ if (currentVersion) {
         })
       : undefined;
 
-    route.sidebar = sectionGroup?.type === 'group' ? sectionGroup.entries : versionGroup.entries;
+    visibleSidebar = sectionGroup?.type === 'group' ? sectionGroup.entries : versionGroup.entries;
   }
 }
 ---
 
-<DefaultSidebar />
+<SidebarPersister>
+  <SidebarSublist sublist={visibleSidebar} />
+</SidebarPersister>
+
+<div class="md:sl-hidden">
+  <MobileMenuFooter />
+</div>
