@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev ./docs",
-    "build": "astro build ./docs",
-    "preview": "astro preview ./docs"
+    "dev": "astro --root ./docs dev",
+    "build": "astro --root ./docs build",
+    "preview": "astro --root ./docs preview"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.41.7",
