@@ -1,0 +1,171 @@
+---
+import config from 'virtual:starlight/user-config';
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+type LinkEntry = { type: 'link'; href: string; label: string };
+type GroupEntry = { type: 'group'; label: string; entries: SidebarEntry[] };
+type SidebarEntry = LinkEntry | GroupEntry;
+
+const { sidebar } = Astro.locals.starlightRoute as typeof Astro.locals.starlightRoute & {
+  sidebar: SidebarEntry[];
+};
+const shouldRenderSearch = config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function relativeSegments(href: string): string[] {
+  const pathname = new URL(href, Astro.url).pathname;
+  const relative = base && pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+  return relative.split('/').filter(Boolean).map(decodeURIComponent);
+}
+
+function firstHref(entry: SidebarEntry): string | undefined {
+  if (entry.type === 'link') return entry.href;
+  for (const child of entry.entries) {
+    const href = firstHref(child);
+    if (href) return href;
+  }
+}
+
+function localHref(segments: string[]): string {
+  const prefix = base || '';
+  return `${prefix}/${segments.map(encodeURIComponent).join('/')}/`.replace(/\/+/g, '/');
+}
+
+const currentPath = base && Astro.url.pathname.startsWith(base)
+  ? Astro.url.pathname.slice(base.length)
+  : Astro.url.pathname;
+const pathSegments = currentPath.split('/').filter(Boolean).map(decodeURIComponent);
+const currentVersion = pathSegments[0];
+const currentSection = pathSegments[1];
+
+const versions = sidebar
+  .filter((entry): entry is GroupEntry => entry.type === 'group')
+  .map((entry) => {
+    const href = firstHref(entry);
+    const slug = href ? relativeSegments(href)[0] : undefined;
+    return slug ? { label: entry.label, slug, entry } : undefined;
+  })
+  .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+const activeVersion = versions.find(({ slug }) => slug === currentVersion) ?? versions[0];
+const sections = (activeVersion?.entry.entries ?? [])
+  .filter((entry): entry is GroupEntry => entry.type === 'group')
+  .map((entry) => {
+    const href = firstHref(entry);
+    const segments = href ? relativeSegments(href) : [];
+    return href && segments[1] ? { label: entry.label, slug: segments[1], href } : undefined;
+  })
+  .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+const versionTargets = versions.map((version) => {
+  const first = firstHref(version.entry) ?? localHref([version.slug]);
+  const href = currentVersion && versions.some(({ slug }) => slug === currentVersion)
+    ? localHref([version.slug, ...pathSegments.slice(1)])
+    : first;
+  return { ...version, href };
+});
+---
+
+<div class="moonrise-header">
+  <div class="title-wrapper">
+    <SiteTitle />
+  </div>
+
+  <nav class="section-nav" aria-label="Documentation sections">
+    {sections.map((section) => (
+      <a href={section.href} aria-current={section.slug === currentSection ? 'page' : undefined}>
+        {section.label}
+      </a>
+    ))}
+  </nav>
+
+  <div class="search-wrapper">
+    {shouldRenderSearch && <Search />}
+  </div>
+
+  <div class="right-group">
+    {versionTargets.length > 0 && (
+      <label class="version-picker">
+        <span class="sr-only">Documentation version</span>
+        <select id="moonrise-version-select" aria-label="Documentation version">
+          {versionTargets.map((version) => (
+            <option value={version.href} selected={version.slug === activeVersion?.slug}>
+              {version.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    )}
+    <div class="social-icons"><SocialIcons /></div>
+    <ThemeSelect />
+    <LanguageSelect />
+  </div>
+</div>
+
+<script>
+  document.getElementById('moonrise-version-select')?.addEventListener('change', (event) => {
+    const select = event.currentTarget;
+    if (select instanceof HTMLSelectElement && select.value) window.location.assign(select.value);
+  });
+</script>
+
+<style>
+  @layer starlight.core {
+    .moonrise-header {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) minmax(10rem, 22rem) auto;
+      gap: 1rem;
+      align-items: center;
+      height: 100%;
+    }
+
+    .title-wrapper { min-width: 0; overflow: clip; }
+    .section-nav { display: flex; align-items: center; gap: 0.25rem; min-width: 0; overflow-x: auto; }
+    .section-nav a {
+      flex: none;
+      padding: 0.45rem 0.7rem;
+      border-radius: 0.4rem;
+      color: var(--sl-color-gray-2);
+      font-size: var(--sl-text-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .section-nav a:hover, .section-nav a:focus-visible, .section-nav a[aria-current='page'] {
+      color: var(--sl-color-white);
+      background: var(--sl-color-gray-6);
+    }
+
+    .search-wrapper { min-width: 0; }
+    .right-group, .social-icons { display: flex; gap: 0.75rem; align-items: center; }
+    .social-icons::after { content: ''; height: 2rem; border-inline-end: 1px solid var(--sl-color-gray-5); }
+    .version-picker select {
+      max-width: 8rem;
+      padding: 0.35rem 1.7rem 0.35rem 0.55rem;
+      border: 1px solid var(--sl-color-gray-5);
+      border-radius: 0.4rem;
+      background: var(--sl-color-black);
+      color: var(--sl-color-gray-1);
+      font: inherit;
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 72rem) {
+      .moonrise-header { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .search-wrapper { display: none; }
+      .social-icons { display: none; }
+    }
+
+    @media (max-width: 50rem) {
+      .moonrise-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; }
+      .section-nav { order: 2; }
+      .right-group { order: 3; }
+      .right-group > :not(.version-picker) { display: none; }
+      .section-nav a { padding-inline: 0.5rem; }
+      .version-picker select { max-width: 6rem; }
+    }
+  }
+</style>

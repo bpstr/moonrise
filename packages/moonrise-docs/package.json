@@ -1,0 +1,16 @@
+{
+  "name": "moonrise-docs",
+  "version": "0.1.0",
+  "description": "Section-aware and versioned documentation for Astro Starlight",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./components/Header.astro": "./src/components/Header.astro",
+    "./components/Sidebar.astro": "./src/components/Sidebar.astro"
+  },
+  "peerDependencies": {
+    "@astrojs/starlight": ">=0.41.0 <1",
+    "astro": ">=7 <8"
+  }
+}

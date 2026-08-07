@@ -1,0 +1,18 @@
+---
+title: Getting started
+description: Install and configure Moonrise.
+sidebar:
+  order: 2
+---
+
+## Install
+
+```bash
+npm install astro @astrojs/starlight moonrise-docs
+```
+
+## Configure
+
+Add Moonrise as a normal Starlight plugin and define versions and sections. Put content under directories matching `{version}/{section}`.
+
+The version selector preserves the rest of the current URL. For example, this page maps from `v2/guide/getting-started` to `v1/guide/getting-started` when both versions provide it.
